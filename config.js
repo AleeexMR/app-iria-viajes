@@ -5,8 +5,8 @@ window.CONFIG = {
   // Los correos tienen que ser los mismos que en Firebase (los de El Trono Final sirven).
   // La tinta es el color de cada uno en las fichas y en la cuerda.
   personas: [
-    { nombre: 'Iria',      correo: 'iria.sousa.is@gmail.com',      tinta: '#c2185b' },
-    { nombre: 'Alejandro', correo: 'alexmr39700@gmail.com', tinta: '#1f3a9e' },
+    { nombre: 'Iria',      correo: 'iria@example.com',      tinta: '#e06000' },
+    { nombre: 'Alejandro', correo: 'alejandro@example.com', tinta: '#2f5bd0' },
   ],
   // De aquí sale la cuerda. Cambia las coordenadas por las de vuestro rocódromo.
   origen: { nombre: 'El rocódromo', lat: 40.4168, lon: -3.7038, titulo: 'Aquí empezó todo',
