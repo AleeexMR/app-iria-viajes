@@ -1,0 +1,33 @@
+CORDADA
+De Iria y Alejandro
+
+Va en un repositorio aparte de El Trono Final, pero usa el mismo proyecto de Firebase y las mismas contraseñas.
+
+PONERLA EN MARCHA (una sola vez)
+1. GitHub: crea un repositorio público nuevo, por ejemplo cordada. Add file > Upload files y arrastra todo lo que hay en esta carpeta, incluida la carpeta f.
+2. En el repositorio de El Trono Final abre nube.js, copia las líneas que hay entre las llaves y pégalas entre las llaves del nube.js de este repositorio. Commit changes.
+3. Settings > Pages > Deploy from a branch > main y / (root) > Save.
+4. Firebase > Firestore > Reglas: borra lo que haya, pega reglas-firestore.txt entero y pulsa Publicar. Lleva dentro las reglas de El Trono Final, así que esa app sigue igual.
+5. Abre la dirección en cada móvil, ponla en la pantalla de inicio y entra desde el icono con la contraseña de siempre.
+   iPhone: Safari > Compartir > Añadir a pantalla de inicio.
+   Android: Chrome > menú > Instalar aplicación.
+
+CÓMO FUNCIONA
+La primera vez te ofrece poner Llanes, Santiago, A Coruña y Toledo. Las fechas salen por mes: pon las buenas al editar cada sitio.
+La cuerda sale del rocódromo y pasa por los sitios en orden de fecha. Los que no tienen fecha no se atan.
+En cada sitio, al final de la ficha, podéis dejaros una pregunta el uno al otro.
+Los sitios son de los dos: cualquiera puede corregirlos o borrarlos. La nota, la reseña y las fotos las pone cada uno en su parte.
+La nota del otro no se ve hasta que pones la tuya. Para quitar eso, cambia notaCiega a false en config.js.
+Funciona sin conexión: lo que apuntes sube cuando vuelva. El mapa de calles, al acercarte mucho, sí necesita internet.
+Lo borrado va a la papelera, al final del Boletín.
+
+DÓNDE ESTÁ CADA COSA
+El repositorio y la página son públicos: ahí están la app vacía y los textos de config.js.
+Los sitios, reseñas y fotos están en vuestros móviles y en Firebase. El plan gratuito da 1 GB, compartido con El Trono Final.
+
+CAMBIAR TEXTOS
+En config.js están el título, el punto de salida de la cuerda, vuestros viajes, los colores, las calificaciones, los rangos y las ideas de preguntas.
+Ese archivo es público en GitHub: no pongas ahí nada que no queráis que lea cualquiera.
+
+DATOS
+Mapa: Natural Earth (dominio público). Pueblos y ciudades: GeoNames (CC BY 4.0). Calles y búsqueda en internet: OpenStreetMap (ODbL). Leaflet (BSD-2). Firebase (Apache 2.0). Tipografías: Playpen Sans y Atkinson Hyperlegible (OFL).

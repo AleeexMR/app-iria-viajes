@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Cordada</title>
+<meta name="claude:search" content="App de viajes en pareja sobre un mapamundi mudo de colegio que se colorea a lápiz: cada sitio visitado pinta su país o su provincia. Cada persona pone su nota de 1 a 5 con decimales, su reseña y sus fotos, y salen una ficha de cuaderno, una lista de viajes, cartas con preguntas del uno al otro, unos deberes con los sitios pendientes y un boletín con estadísticas y pegatinas. Una cuerda de dos hebras une los sitios por orden desde el rocódromo. Diario de viajes, mapa de países visitados.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fd0ea">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cordada"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="estilo.css">
+</head><body>
+<main id="mapa" aria-label="Mapa del mundo"></main>
+
+<header id="marca"><h1>Cordada</h1><p id="sub"></p></header>
+<div id="vistas"><button id="vCuerda" class="redondo" aria-label="Recorrer la cuerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c0-6 5-5 8-8s0-8 5-8c3 0 4 4 1 6-4 2.500-9 1-11 5-1 2 0 5 3 5 4 0 4-4 9-4"/></svg></button><button id="vMundo" class="redondo" aria-label="Ver el mundo entero"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.600 6 3.600 9s-.6 6-3.600 9c-3-3-3.600-6-3.600-9S9 6 12 3z"/></svg></button><button id="vNos" class="redondo" aria-label="Ver nuestros sitios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.300-7-11.500a7 7 0 0 1 14 0C19 14.700 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg></button></div>
+
+<section id="elegir" hidden aria-label="Elegir el sitio">
+  <div class="busca"><input id="q" type="search" placeholder="Ciudad, pueblo, isla o país" autocomplete="off" aria-label="Buscar sitio"><button id="pickX" class="redondo" aria-label="Cancelar">✕</button></div>
+  <ul id="res"></ul>
+  <div id="mira" aria-hidden="true"></div>
+  <div class="pie"><p id="pickZ" aria-live="polite"></p><div class="fila"><button id="gps" class="b2">Mi ubicación</button><button id="aqui" class="b1">Es aquí</button></div></div>
+</section>
+
+<section id="viajes" class="pag" hidden></section>
+<section id="deberes" class="pag" hidden></section>
+<section id="boletin" class="pag" hidden></section>
+
+<nav id="barra" aria-label="Secciones"></nav>
+
+<div id="velo" hidden></div>
+<aside id="hoja" role="dialog" aria-modal="true" aria-label="Ficha" inert>
+  <div id="asa" aria-hidden="true"><i></i></div>
+  <button id="cerrar" class="redondo" aria-label="Cerrar">✕</button>
+  <div id="papel" tabindex="-1"></div>
+</aside>
+<div id="visor" hidden role="dialog" aria-modal="true" aria-label="Fotos"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="fImport" type="file" accept="application/json,.json" hidden>
+
+<script src="leaflet.js"></script><script src="mundo.js"></script><script src="config.js"></script><script src="nube.js"></script>
+<script src="mapa.js"></script><script src="app.js"></script>
+</body></html>

@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function somosNosotros() {
+      return request.auth != null
+        && request.auth.token.email in ['iria@example.com', 'alejandro@example.com'];
+    }
+    function esMio() {
+      return request.resource.data.autor == request.auth.token.email;
+    }
+    function eraMio() {
+      return resource.data.autor == request.auth.token.email;
+    }
+
+    // ---- El Trono Final (igual que antes) ----
+    match /resenas/{id} {
+      allow read: if somosNosotros();
+      allow create: if somosNosotros() && esMio();
+      allow update: if somosNosotros() && eraMio() && esMio();
+    }
+    match /fotos/{id} {
+      allow read: if somosNosotros();
+      allow create: if somosNosotros() && esMio();
+      allow update: if somosNosotros() && eraMio() && esMio();
+      allow delete: if somosNosotros() && eraMio();
+    }
+
+    // ---- Mapa mudo ----
+    // Los sitios son de los dos: cualquiera puede corregirlos.
+    match /mapa_sitios/{id} {
+      allow read, create, update: if somosNosotros();
+    }
+    // La nota y la reseña solo las cambia quien las escribe.
+    match /mapa_paginas/{id} {
+      allow read, delete: if somosNosotros();
+      allow create: if somosNosotros() && esMio();
+      allow update: if somosNosotros() && eraMio() && esMio();
+    }
+    match /mapa_fotos/{id} {
+      allow read, delete: if somosNosotros();
+      allow create: if somosNosotros() && esMio();
+      allow update: if somosNosotros() && eraMio() && esMio();
+    }
+  }
+}
