@@ -24,7 +24,7 @@ const claveDe=t=>t.prov?'ES-'+t.n:t.c, porClave=new Map(tierras.map(t=>[claveDe(
 const RES=Math.min(3,Math.max(2,Math.ceil(window.devicePixelRatio||1)));
 const azar=s=>()=>(s=Math.imul(s^s>>>15,2246822519)+0x6D2B79F5|0,((s^s>>>13)>>>0)/4294967296);
 const patrones={};
-const patron=(g,col,modo)=>{ const id=col+modo; let c=patrones[id]; if(!c){ const S=128, r=azar(col*97+modo*13+7); c=patrones[id]=document.createElement('canvas'); c.width=c.height=S*RES; const x=c.getContext('2d'); x.scale(RES,RES); x.lineCap='round';
+const patron=(g,col,modo)=>{ const id=col+'-'+modo; let c=patrones[id]; if(!c){ const S=128, r=azar(col*97+modo*13+7); c=patrones[id]=document.createElement('canvas'); c.width=c.height=S*RES; const x=c.getContext('2d'); x.scale(RES,RES); x.lineCap='round';
     if(modo===0){ x.fillStyle=LAPIZ[col]; x.globalAlpha=.42; x.fillRect(0,0,S,S) } else if(modo===1){ x.fillStyle='#fff'; x.fillRect(0,0,S,S); x.fillStyle=LAPIZ[col]; x.globalAlpha=.13; x.fillRect(0,0,S,S) } else { x.fillStyle='#fff'; x.fillRect(0,0,S,S) }
     x.strokeStyle=LAPIZ[col]; const n=modo===0?64:modo===1?0:16;
     for(let i=0;i<n;i++){ const y=i*S/n+r()*2, w=modo===0?1.3+r()*1.7:1.2, al=modo===0?.35+r()*.5:.55, d=r()*S, l=modo===0?60+r()*68:128, cv=(r()-.5)*5; x.lineWidth=w; x.globalAlpha=al; for(const ox of [-S,0,S]) for(const oy of [-S,0,S]){ x.beginPath(); x.moveTo(d+ox,y+oy-d*.5); x.quadraticCurveTo(d+ox+l/2,y+oy-d*.5-l*.25+cv,d+ox+l,y+oy-d*.5-l*.5); x.stroke() } } }
@@ -34,8 +34,8 @@ let idas=new Set(), deberes=new Set();
 const modoDe=t=>{ const k=claveDe(t); return idas.has(k)?0:t.prov&&idas.has('ESP')?1:deberes.has(k)?2:-1 };
 const corta=(q,x0,y0,x1,y1)=>q[2]>=x0&&q[0]<=x1&&q[3]>=y0&&q[1]<=y1;
 const Suelo=L.GridLayer.extend({ createTile(c){
-  const S=256, t=document.createElement('canvas'); t.width=t.height=S*RES; const g=t.getContext('2d'); g.scale(RES,RES); g.lineJoin=g.lineCap='round';
-  const k=2**c.z, x0=c.x*S/k, y0=c.y*S/k, x1=x0+S/k, y1=y0+S/k, m=8/k, min=.35/k;
+  const S=256, t=document.createElement('canvas'); t.width=t.height=(S+1)*RES; const g=t.getContext('2d'); g.scale(RES,RES); g.lineJoin=g.lineCap='round';
+  const k=2**c.z, x0=c.x*S/k, y0=c.y*S/k, x1=x0+(S+1)/k, y1=y0+(S+1)/k, m=8/k, min=.35/k;
   const tr=(p,cierra)=>{ let ux=(p[0]-x0)*k, uy=(p[1]-y0)*k; g.moveTo(ux,uy); for(let i=2;i<p.length;i+=2){ const x=(p[i]-x0)*k,y=(p[i+1]-y0)*k; if(i<p.length-2&&Math.abs(x-ux)+Math.abs(y-uy)<.6) continue; g.lineTo(x,y); ux=x; uy=y } cierra&&g.closePath() };
   const ls=lineas.filter(l=>corta(l.q,x0-m,y0-m,x1+m,y1+m)&&(l.q[2]-l.q[0]>min||l.q[3]-l.q[1]>min));
   const traza=(f,col,w)=>{ g.beginPath(); for(const l of ls) if(f(l)) tr(l.p); g.strokeStyle=col; g.lineWidth=w; g.stroke() };
