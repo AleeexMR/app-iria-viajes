@@ -35,7 +35,7 @@ const quitaF=async id=>{ memF.delete(id); await op('f','readwrite',o=>o.delete(i
 const cogeF=async id=>bd?await op('f','readonly',o=>o.get(id)):memF.get(id);
 const FOTO=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'', fec=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'';
-const limpiaS=d=>{ const lat=+d.lat, lon=+d.lon; if(!d||typeof d.id!=='string'||!(Math.abs(lat)<=90&&Math.abs(lon)<=180)) return null; return {id:d.id,nombre:txt(d.nombre,80)||'Sin nombre',lat,lon,viaje:txt(d.viaje,60),desde:fec(d.desde),hasta:fec(d.hasta),estado:d.estado==='deberes'?'deberes':'ido',idea:txt(d.idea,600),era:d.era?1:0,aprox:d.aprox?1:0,hubo:(Array.isArray(d.hubo)?d.hubo:[]).filter(k=>C.hubo.some(x=>x[0]===k)),borrado:d.borrado?1:0,vaciado:d.vaciado?1:0,autor:txt(d.autor,120),rev:txt(d.rev,40)} };
+const limpiaS=d=>{ const lat=+d.lat, lon=+d.lon; if(!d||typeof d.id!=='string'||!(Math.abs(lat)<=90&&Math.abs(lon)<=180)) return null; return {id:d.id,nombre:txt(d.nombre,80)||'Sin nombre',lat,lon,viaje:txt(d.viaje,60),desde:fec(d.desde),hasta:fec(d.hasta),estado:d.estado==='deberes'?'deberes':'ido',idea:txt(d.idea,600),era:d.era?1:0,aprox:d.aprox?1:0,borrado:d.borrado?1:0,vaciado:d.vaciado?1:0,autor:txt(d.autor,120),rev:txt(d.rev,40)} };
 const nota5=v=>typeof v==='number'&&v>=1&&v<=5?Math.round(v*10)/10:null;
 const limpiaG=d=>{ if(!d||typeof d.id!=='string'||typeof d.sitio!=='string'||!persona(d.autor)) return null; const a={}; for(const [k] of C.asignaturas) if(d.asig?.[k]>=1&&d.asig[k]<=5) a[k]=Math.round(d.asig[k]); return {id:d.id,sitio:d.sitio,autor:d.autor,nota:nota5(d.nota),asig:a,volver:['si','quiza','no'].includes(d.volver)?d.volver:'',texto:txt(d.texto,4000),pregunta:txt(d.pregunta,600),respuesta:txt(d.respuesta,2000),fotos:(Array.isArray(d.fotos)?d.fotos:[]).filter(f=>typeof f?.id==='string'&&FOTO.test(f.mini)).slice(0,24).map(f=>({id:f.id,mini:f.mini})),rev:txt(d.rev,40)} };
 
@@ -65,19 +65,25 @@ if(!DEMO){ L.control.attribution({position:'bottomleft',prefix:false}).addTo(map
 rot.addTo(map);
 addEventListener('resize',()=>map.setMinZoom(minZ()));
 const rutas=L.layerGroup().addTo(map), pines=L.layerGroup().addTo(map); let clave='', caeId=null, selId=null;
-// Primero los que tienen foto y los más recientes. El que no cabe sin pisar a otro se queda en un punto.
+// Manda la nota más alta. El que no cabe se mete detrás si es del mismo viaje o si queda tapado; si no, se queda en un punto.
 const pisa=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-const pintaPines=()=>{ pines.clearLayers(); const z=map.getZoom(), cerca=z>=5.5, l=sitios().map(s=>({s,q:map.project([s.lat,s.lon]),f:s.estado==='ido'?fotosDe(s)[0]:null})), puestos=[], marca=(s,o)=>L.marker([s.lat,s.lon],o).addTo(pines);
+const pintaPines=()=>{ pines.clearLayers(); const z=map.getZoom(), l=sitios().map(s=>({s,q:map.project([s.lat,s.lon]),f:s.estado==='ido'?fotosDe(s)[0]:null})), puestos=[], cerca=z>=5.5||l.length<=20, marca=(s,o)=>L.marker([s.lat,s.lon],o).addTo(pines);
   const caja=e=>{ const w=e.f?23:20,a=e.f?63:48; return [e.q.x-w,e.q.y-a,e.q.x+w,e.q.y+2] };
-  l.sort((a,b)=>(b.s.id===selId||b.s.id===caeId)-(a.s.id===selId||a.s.id===caeId)||(b.s.estado==='ido')-(a.s.estado==='ido')||!!b.f-!!a.f||porFecha(a.s,b.s));
+  l.sort((a,b)=>(b.s.id===selId||b.s.id===caeId)-(a.s.id===selId||a.s.id===caeId)||(b.s.estado==='ido')-(a.s.estado==='ido')||(nota(b.s)??0)-(nota(a.s)??0)||!!b.f-!!a.f||porFecha(a.s,b.s));
+  const mismo=(a,b)=>a.viaje&&a.viaje.toLowerCase()===b.viaje.toLowerCase(), sueltos=[];
   for(const e of l){ const {s,q,f}=e, c=caja(e), junto=l.filter(x=>Math.hypot(x.q.x-q.x,x.q.y-q.y)<14).map(x=>x.s), nue=pags(s).some(g=>g.nueva)||s.nueva;
     const cabe=s.id===selId||s.id===caeId||(junto.length===1||!puestos.some(p=>junto.includes(p.s)))&&(cerca?!puestos.some(p=>pisa(p.c,c)):!l.some(x=>x!==e&&Math.hypot(x.q.x-q.x,x.q.y-q.y)<46));
-    if(cabe){ const n=nota(s), pu={s,c,mas:0}; puestos.push(pu); pu.m=marca(s,{title:s.nombre,alt:s.estado==='deberes'?`${s.nombre}, pendiente`:`${s.nombre}, ${n==null?'sin nota':'nota '+n1(n)}`,zIndexOffset:s.estado==='ido'?500:0,icon:L.divIcon({className:'pin'+(s.id===caeId?' cae':'')+(s.id===selId?' sel':''),iconSize:[48,64],iconAnchor:[24,64],html:`<div>${f?`<div class="foto"><img src="${h(f.mini)}" alt=""><b>${n==null?'?':n1(n)}</b></div>`:chin(s)}${nue?'<span class="nue"></span>':''}</div>`})}).on('click',()=>junto.length>1&&selId!==s.id?abreMonton(junto):ver(s.id)) }
-    else marca(s,{title:s.nombre,alt:s.nombre,zIndexOffset:(e.bajo=puestos.filter(p=>p.s.id!==selId&&q.x>p.c[0]-4&&q.x<p.c[2]+4&&q.y>p.c[1]-4&&q.y<p.c[3]-6)).length?-3000:700,icon:L.divIcon({className:'punto'+(s.estado==='deberes'?' deb':'')+(nue?' nue2':''),iconSize:[30,30],iconAnchor:[15,15],html:'<i></i>'})}).on('click',()=>junto.length>1?abreMonton(junto):ver(s.id)), e.bajo.slice(0,1).forEach(p=>p.mas++) }
-  // después de colocar todos, el que tapa a otros lo dice con un +1
-  for(const p of puestos) if(p.mas) p.m.getElement()?.firstElementChild.insertAdjacentHTML('beforeend',`<span class="tapa">+${p.mas}</span>`);
-  if(rutas.mg){ const libres=l.filter(e=>!puestos.some(p=>p.s===e.s)).map(e=>({c:[e.q.x-9,e.q.y-9,e.q.x+9,e.q.y+9]})); const o=map.project([OR.lat,OR.lon]), ops=[[4,-26],[14,-26],[4,2],[14,2],[-30,-26],[-40,-26],[-30,2]], p=ops.find(([x,y])=>![...puestos,...libres].some(p=>pisa(p.c,[o.x+x-2,o.y+y-2,o.x+x+28,o.y+y+28]))); rutas.mg.setOpacity(p?1:0); rutas.mg.setIcon(iconoMg(p||ops[0])) }
+    e.nue=nue; e.junto=junto;
+    if(cabe){ puestos.push({s,c,e,pila:[]}); continue }
+    const tapado=p=>q.x>p.c[0]-4&&q.x<p.c[2]+4&&q.y>p.c[1]-4&&q.y<p.c[3]+3, choca=puestos.filter(p=>p.s.estado==='ido'&&s.estado==='ido'), casa=choca.find(p=>mismo(p.s,s)&&pisa(p.c,c))||choca.find(tapado);
+    casa?casa.pila.push(e):sueltos.push(e) }
+  for(const {s,e,pila} of puestos){ const n=nota(s), f=e.f, nue=e.nue||pila.some(x=>x.nue), tras=pila.slice(0,2).map((x,i)=>`<div class="foto tras t${i+1}">${x.f?`<img src="${h(x.f.mini)}" alt="">`:''}<b></b></div>`).reverse().join('');
+    marca(s,{title:s.nombre+(pila.length?` y ${pila.length} más`:''),alt:(s.estado==='deberes'?`${s.nombre}, pendiente`:`${s.nombre}, ${n==null?'sin nota':'nota '+n1(n)}`)+(pila.length?`, y ${pila.length} más`:''),zIndexOffset:s.estado==='ido'?500:0,icon:L.divIcon({className:'pin'+(s.id===caeId?' cae':'')+(s.id===selId?' sel':''),iconSize:[48,64],iconAnchor:[24,64],html:`<div>${tras}${f?`<div class="foto"><img src="${h(f.mini)}" alt=""><b>${n==null?'?':n1(n)}</b></div>`:chin(s)}${nue?'<span class="nue"></span>':''}${pila.length?`<span class="tapa">+${pila.length}</span>`:''}</div>`})}).on('click',()=>selId===s.id?ver(s.id):pila.length?abrePila([s,...pila.map(x=>x.s)]):e.junto.length>1?abreMonton(e.junto):ver(s.id)) }
+  for(const {s,q,nue,junto} of sueltos) marca(s,{title:s.nombre,alt:s.nombre,zIndexOffset:puestos.some(p=>pisa(p.c,[q.x-4,q.y-4,q.x+4,q.y+4]))?-3000:700,icon:L.divIcon({className:'punto'+(s.estado==='deberes'?' deb':'')+(nue?' nue2':''),iconSize:[30,30],iconAnchor:[15,15],html:'<i></i>'})}).on('click',()=>junto.length>1?abreMonton(junto):ver(s.id));
+  if(rutas.mg){ const libres=sueltos.map(e=>({c:[e.q.x-9,e.q.y-9,e.q.x+9,e.q.y+9]})); const o=map.project([OR.lat,OR.lon]), ops=[[4,-26],[14,-26],[4,2],[14,2],[-30,-26],[-40,-26],[-30,2]], p=ops.find(([x,y])=>![...puestos,...libres].some(p=>pisa(p.c,[o.x+x-2,o.y+y-2,o.x+x+28,o.y+y+28]))); rutas.mg.setOpacity(p?1:0); rutas.mg.setIcon(iconoMg(p||ops[0])) }
   caeId=null };
+const porNota=(a,b)=>(nota(b)??0)-(nota(a)??0)||porFecha(a,b);
+const abrePila=l=>{ const v=l[0].viaje, uno=v&&l.every(s=>s.viaje.toLowerCase()===v.toLowerCase()); abre(`<div class="t"><h2 class="tit">${uno?h(v):`${l.length} sitios por aquí`}</h2>${uno?`<p class="gris">${l.length} sitios en este viaje</p>`:''}</div><div class="t">${[...l].sort(porNota).map(fila).join('')}</div>`,{nombre:uno?v:'Sitios de esta zona'}); enlaza(papel) };
 const abreMonton=l=>{ const b=L.latLngBounds(l.map(s=>[s.lat,s.lon])); if(map.distance(b.getNorthWest(),b.getSouthEast())>400&&map.getZoom()<map.getMaxZoom()) return map.flyToBounds(b,{paddingTopLeft:[60,120],paddingBottomRight:[60,140],maxZoom:map.getMaxZoom(),duration:.6});
   abre(`<div class="t"><h2 class="tit">${l.length} veces aquí</h2></div><div class="t">${[...l].sort(porFecha).map(fila).join('')}</div>`,{nombre:'Sitios en este punto'}); enlaza(papel) };
 map.on('zoomend',()=>{ pintaPines(); if(hebras) sueltaCuerda() });
@@ -139,7 +145,7 @@ const ver=async id=>{ const s=S.get(id); if(!s||s.borrado) return; let tocado=fa
   ${deb?`${s.idea?`<div class="t"><p style="white-space:pre-wrap">${h(s.idea)}</p></div>`:''}<div class="acc"><button class="b1" id="hecho">Ya hemos ido</button></div>`:`
   ${n!=null?`<div class="t junta"><div class="cercada">${cerco}<span>${n1(n)}</span></div><div><h3>${h(califica(n))}</h3><p class="gris">${pags(s).filter(g=>g.nota!=null).length>1?'Media de los dos':`Falta la nota de ${h(P.find(p=>pag(s,p.correo)?.nota==null)?.nombre)}`}</p></div></div>`:''}
   ${mio?.nota==null?`<div class="acc">${suyo&&tapada(s,suyo)?`<p>${h(otro().nombre)} ya ha puesto nota. Pon la tuya para verla.</p>`:''}<button class="b1" id="puntuo">Poner mi nota</button></div>`:''}
-  ${pags(s).filter(g=>!tapada(s,g)&&(g.nota!=null||g.texto||g.volver||Object.keys(g.asig).length)).map(g=>bloque(s,g)).join('')}${s.hubo?.length?`<div class="t"><ul class="chips">${C.hubo.filter(([k])=>s.hubo.includes(k)).map(([,t])=>`<li>${h(t)}</li>`).join('')}</ul></div>`:''}${cartas(s)}`}
+  ${pags(s).filter(g=>!tapada(s,g)&&(g.nota!=null||g.texto||g.volver||Object.keys(g.asig).length)).map(g=>bloque(s,g)).join('')}${cartas(s)}`}
   <div class="acc" id="acc"><div class="fila"><button class="b2" id="edita">Editar</button><button class="b3" id="tira">Borrar</button></div></div>`,{nombre:s.nombre});
   papel.querySelectorAll('[data-f]').forEach(b=>{ const f=l[b.dataset.f]; b.onclick=()=>visor(l,+b.dataset.f); entera(f).then(d=>{ const m=b.querySelector('img'); if(d&&m){ m.onload=()=>m.style.aspectRatio=Math.max(.7,Math.min(1.35,m.naturalWidth/m.naturalHeight)); m.src=d } }) });
   $('#edita').onclick=()=>exigeYo(()=>formulario({...s})); if($('#puntuo')) $('#puntuo').onclick=()=>exigeYo(()=>formulario({...s},{aMio:true}));
@@ -176,8 +182,7 @@ const formulario=(s,{g,aMio=false,borr=false}={})=>{ const edita=S.has(s.id), vi
    <div class="fila" style="align-items:center;margin-bottom:14px"><p id="fLug" class="lug" style="margin:0"></p><button type="button" class="b2" id="mueve" style="flex:none">Mover</button></div>
    <div class="seg" role="radiogroup" aria-label="Estado" style="margin-bottom:16px"><label><input type="radio" name="es" value="ido" id="eIdo">Ya hemos ido</label><label><input type="radio" name="es" value="deberes" id="eDeb">Queremos ir</label></div>
    <div class="dos"><label class="campo"><span>Desde</span><input id="fDes" type="date" value="${h(s.desde)}"></label><label class="campo"><span>Hasta</span><input id="fHas" type="date" value="${h(s.hasta)}"></label></div><p class="mal" id="eFec" hidden>La vuelta no puede ser antes que la ida.</p>${s.aprox?'<p class="gris" style="margin:-6px 0 14px">Fecha aproximada: solo cuenta el mes. Pon la buena si te acuerdas.</p>':''}
-   <label class="campo"><span>Viaje</span><input id="fVia" list="lv" maxlength="60" value="${h(s.viaje)}" placeholder="Opcional" autocomplete="off"><small>Pon el mismo nombre a varios sitios y saldrán juntos en la lista.</small></label><datalist id="lv">${vs.map(v=>`<option value="${h(v)}">`).join('')}</datalist>
-   <div id="cHub"><div class="leg">Qué hubo</div><div class="chips">${C.hubo.map(([k,t])=>`<label><input type="checkbox" value="${h(k)}" id="h_${h(k)}" ${s.hubo?.includes(k)?'checked':''}>${h(t)}</label>`).join('')}</div></div>
+   <label class="campo"><span>Viaje</span><input id="fVia" list="lv" maxlength="60" value="${h(s.viaje)}" placeholder="Opcional" autocomplete="off"><small>Pon el mismo nombre a varios sitios y saldrán juntos en la lista y apilados en el mapa.</small></label><datalist id="lv">${vs.map(v=>`<option value="${h(v)}">`).join('')}</datalist>
    <label class="campo" id="cIde"><span>Por qué queremos ir</span><textarea id="fIde" maxlength="600">${h(s.idea)}</textarea></label></div>
   <div id="mio"><div class="pg" style="--t:${T};--tinta:${T};--rojo:${T}"><h3 style="margin-bottom:12px">Tu parte, ${h(nombre(yo))}<b id="vN"></b></h3>
    <p id="vV" class="gris" style="margin-bottom:4px"></p><div class="punt"><button type="button" class="paso" id="men" aria-label="Quitar una décima">−</button><input id="fNot" type="range" min="1" max="5" step="0.1" aria-label="Nota de 1 a 5"><button type="button" class="paso" id="mas" aria-label="Sumar una décima">+</button></div>
@@ -187,8 +192,8 @@ const formulario=(s,{g,aMio=false,borr=false}={})=>{ const edita=S.has(s.id), vi
    <div class="leg">Fotos</div><div class="min" id="mins"></div></div></div>
   <div class="acc"><button class="b1">Guardar</button>${borr?'<button type="button" class="b3" id="desc">Descartar y empezar de cero</button>':''}</div></form>`,{alta:true,osc:true,nombre:edita?'Editar sitio':'Nuevo sitio'});
   $(s.estado==='deberes'?'#eDeb':'#eIdo').checked=true; $('#fNot').value=g.nota??3;
-  const recoge=()=>{ s.nombre=$('#fNom').value; s.estado=$('#eDeb').checked?'deberes':'ido'; const d0=fec($('#fDes').value), h0=fec($('#fHas').value); if(d0!==s.desde||h0!==s.hasta) s.aprox=0; s.desde=d0; s.hasta=h0; s.hubo=[...papel.querySelectorAll('#cHub input:checked')].map(i=>i.value); s.viaje=$('#fVia').value; s.idea=$('#fIde').value; g.texto=$('#fTxt').value };
-  const pinta=()=>{ recoge(); const d=s.estado==='deberes'; $('#mio').hidden=d; $('#cIde').hidden=!d; $('#cHub').hidden=d; $('#fLug').textContent=Mapa.info(s.lat,s.lon).t; $('#vN').textContent=g.nota==null?'':n1(g.nota); $('#vV').textContent=g.nota==null?'Mueve la barra para poner nota':califica(g.nota); $('#fNot').style.setProperty('--p',g.nota==null?'0%':(g.nota-1)*25+'%'); $('#fNot').setAttribute('aria-valuetext',g.nota==null?'Sin nota':n1(g.nota));
+  const recoge=()=>{ s.nombre=$('#fNom').value; s.estado=$('#eDeb').checked?'deberes':'ido'; const d0=fec($('#fDes').value), h0=fec($('#fHas').value); if(d0!==s.desde||h0!==s.hasta) s.aprox=0; s.desde=d0; s.hasta=h0; s.viaje=$('#fVia').value; s.idea=$('#fIde').value; g.texto=$('#fTxt').value };
+  const pinta=()=>{ recoge(); const d=s.estado==='deberes'; $('#mio').hidden=d; $('#cIde').hidden=!d; $('#fLug').textContent=Mapa.info(s.lat,s.lon).t; $('#vN').textContent=g.nota==null?'':n1(g.nota); $('#vV').textContent=g.nota==null?'Mueve la barra para poner nota':califica(g.nota); $('#fNot').style.setProperty('--p',g.nota==null?'0%':(g.nota-1)*25+'%'); $('#fNot').setAttribute('aria-valuetext',g.nota==null?'Sin nota':n1(g.nota));
     papel.querySelectorAll('[data-a]').forEach(b=>{ b.classList.toggle('on',+b.dataset.n<=(g.asig[b.dataset.a]||0)); b.setAttribute('aria-pressed',+b.dataset.n===g.asig[b.dataset.a]) }); papel.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===g.volver)) };
   const toca=()=>{ pinta(); if(!edita) guarda('borrador',{s,g:{...g,fotos:[]}}) };
   const minis=()=>{ $('#mins').innerHTML=`${g.fotos.length<24?'<label>Añadir<br>fotos<input id="fFot" type="file" accept="image/*" multiple></label>':''}`+g.fotos.map((f,i)=>`<div><img src="${h(f.mini)}" alt="Foto ${i+1}"><button type="button" data-q="${i}" aria-label="Quitar foto ${i+1}"></button></div>`).join('');
@@ -205,7 +210,7 @@ const formulario=(s,{g,aMio=false,borr=false}={})=>{ const edita=S.has(s.id), vi
   if($('#desc')) $('#desc').onclick=()=>{ guarda('borrador',null); cierra(); empezar() };
   fo.onsubmit=async e=>{ e.preventDefault(); recoge(); if(!s.nombre.trim()){ $('#eNom').hidden=false; return $('#fNom').focus() } if(s.desde&&s.hasta&&s.hasta<s.desde){ $('#eFec').hidden=false; return $('#fHas').focus() }
     s.nombre=s.nombre.trim(); s.viaje=s.viaje.trim(); if(s.desde&&!s.hasta) s.hasta=s.desde; if(!s.desde&&s.hasta) s.desde=s.hasta; const act=S.get(s.id), bot=fo.querySelector('.acc .b1'); bot.disabled=true;
-    const huella=x=>x&&JSON.stringify(['nombre','lat','lon','viaje','desde','hasta','estado','idea','era','aprox','hubo'].map(k=>x[k]||'')), pasado=act?.estado==='deberes'&&s.estado==='ido', prim=!act, antes=cuenta();
+    const huella=x=>x&&JSON.stringify(['nombre','lat','lon','viaje','desde','hasta','estado','idea','era','aprox'].map(k=>x[k]||'')), pasado=act?.estado==='deberes'&&s.estado==='ido', prim=!act, antes=cuenta();
     try{ for(const f of g.fotos) if(nuevas.has(f.id)) await ponF({id:f.id,sitio:s.id,autor:yo,datos:nuevas.get(f.id)});
       if(huella(s)!==huella(act)) await ponS({...limpiaS({...s,autor:s.autor||yo,rev:idNuevo()}),pend:1,...(s.ejemplo?{ejemplo:1}:{})});
       const algo=g.nota!=null||g.texto.trim()||g.fotos.length||g.volver||Object.keys(g.asig).length; if(s.estado==='ido'&&(algo||previo)) await ponG({...limpiaG({...g,texto:g.texto.trim(),rev:idNuevo()}),pend:1});
@@ -224,7 +229,7 @@ const avisoEj=()=>[...S.values()].some(s=>s.ejemplo)?'<div class="aviso"><span>L
 const borraEj=e=>e.querySelectorAll('[data-ej]').forEach(b=>b.onclick=async()=>{ for(const s of [...S.values()]) if(s.ejemplo){ for(const g of pags(s)){ G.delete(g.id); await op('g','readwrite',o=>o.delete(g.id)) } const n={...s}; delete n.ejemplo; await ponS(n) } todo(); toast('Ya podéis poner las vuestras') });
 const pintaViajes=()=>{ const e=$('#viajes'), l=sitios('ido').sort(porFecha), F=meFaltan(), K=misCartas(); let html='';
   if(!l.length) html=`<div class="vacio"><h3>Ni un viaje todavía</h3><p class="gris">Aquí saldrán por años, con su foto y su nota.</p><button class="b1" data-mas>Añadir el primero</button></div>`;
-  else if(orden==='fecha'){ const an={}; for(const s of l) (an[s.desde.slice(0,4)||'Sin fecha']||=[]).push(s); html=Object.entries(an).sort((a,b)=>(b[0]==='Sin fecha'?'0':b[0]).localeCompare(a[0]==='Sin fecha'?'0':a[0])).map(([a,v])=>{ const ya=new Set(); return `<h3 class="anio">${a}<small>${cuantas(v.length,'sitio','sitios')}</small></h3>`+v.map(s=>{ if(ya.has(s.id)) return ''; const k=s.viaje.toLowerCase(), gr=k?v.filter(x=>x.viaje.toLowerCase()===k):[]; if(gr.length<2) return fila(s); gr.forEach(x=>ya.add(x.id)); return `<div class="grupo"><p>${h(s.viaje)}</p>${gr.map(fila).join('')}</div>` }).join('') }).join('') }
+  else if(orden==='fecha'){ const an={}; for(const s of l) (an[s.desde.slice(0,4)||'Sin fecha']||=[]).push(s); html=Object.entries(an).sort((a,b)=>(b[0]==='Sin fecha'?'0':b[0]).localeCompare(a[0]==='Sin fecha'?'0':a[0])).map(([a,v])=>{ const ya=new Set(); return `<h3 class="anio">${a}<small>${cuantas(v.length,'sitio','sitios')}</small></h3>`+v.map(s=>{ if(ya.has(s.id)) return ''; const k=s.viaje.toLowerCase(), gr=k?v.filter(x=>x.viaje.toLowerCase()===k):[]; if(gr.length<2) return fila(s); gr.forEach(x=>ya.add(x.id)); return `<div class="grupo"><p>${h(s.viaje)}</p>${[...gr].sort(porNota).map(fila).join('')}</div>` }).join('') }).join('') }
   else html=`<div style="margin-top:16px">${[...l].sort((a,b)=>orden==='nota'?(nota(b)??0)-(nota(a)??0):difer(b)-difer(a)).map(fila).join('')}</div>`;
   e.innerHTML=`<div><h2>Viajes</h2>${avisoEj()}${F.length?`<div class="aviso"><span>${F.length===1?`Te falta la nota de ${h(F[0].nombre)}.`:`Te faltan ${F.length} notas.`}</span><button data-id="${h(F[0].id)}">Ponerla</button></div>`:''}${K.length?`<div class="aviso carta" style="--otro:${otro().tinta}"><span>${h(otro().nombre)} te ha dejado ${K.length===1?`una pregunta en ${h(K[0].nombre)}`:`${K.length} preguntas`}.</span><button data-id="${h(K[0].id)}">Abrir</button></div>`:''}${l.length>1?`<div class="seg barrita" role="group" aria-label="Ordenar">${Object.entries(ORD).map(([k,t])=>`<button data-o="${k}" aria-pressed="${k===orden}">${t}</button>`).join('')}</div>`:''}${html}</div>`;
   e.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ orden=b.dataset.o; pintaViajes() }); e.querySelectorAll('[data-mas]').forEach(b=>b.onclick=()=>empezar()); enlaza(e); borraEj(e) };
@@ -232,15 +237,10 @@ const pintaDeberes=()=>{ const e=$('#deberes'), l=sitios('deberes').sort((a,b)=>
   enlaza(e); e.querySelector('[data-mas]').onclick=()=>empezar('deberes'); e.querySelectorAll('[data-ya]').forEach(b=>b.onclick=()=>exigeYo(()=>formulario({...S.get(b.dataset.ya),estado:'ido',era:1}))) };
 
 /* ---- boletín ---- */
-const hubo=k=>l=>l.some(s=>s.hubo?.includes(k));
 const PEG=[
  ['La primera escapada','Salir de Madrid juntos por primera vez.',l=>l.length>0],
  ['Se acabó el temario','Irse a Galicia después del examen.',l=>l.some(s=>lugar(s).region==='Galicia')],
  ['Debut en Castro','Pasar por Castro-Urdiales los dos.',l=>l.some(s=>s.lat>43.33&&s.lat<43.43&&s.lon>-3.28&&s.lon<-3.16)],
- ['Club de lectura','Llevarse el libro de viaje.',hubo('libro')],
- ['Nacidos de la Bruma','Un viaje con niebla.',hubo('bruma')],
- ['Magnesio en la maleta','Escalar fuera de Madrid.',hubo('escalada')],
- ['Rodaje en destino','Salir a correr estando de viaje.',hubo('correr')],
  ['Oficina en el exterior','Pisar otro país.',l=>l.some(s=>lugar(s).c&&lugar(s).c!=='ESP')],
  ['Otro continente','Salir de Europa.',l=>l.some(s=>lugar(s).cont&&lugar(s).cont!=='Europe'&&lugar(s).c!=='ESP')],
  ['Cornisa cantábrica','Galicia, Asturias, Cantabria y País Vasco.',l=>['Galicia','Asturias','Cantabria','País Vasco'].every(r=>l.some(s=>lugar(s).region===r))],
@@ -284,7 +284,7 @@ const todo=()=>{ pintaMapa(); PAG[vista]?.(); pintaBarra() };
 
 /* ---- nube: lo de cada uno aparece en el móvil del otro ---- */
 let nube=null, cortes=[], enCurso=false, otra=false, fallo='', enLinea=false, cola=Promise.resolve(), confirmaSal=false;
-const CS=['nombre','lat','lon','viaje','desde','hasta','estado','idea','era','aprox','hubo','borrado','vaciado','autor','rev'], CG=['sitio','autor','nota','asig','volver','texto','pregunta','respuesta','fotos','rev'];
+const CS=['nombre','lat','lon','viaje','desde','hasta','estado','idea','era','aprox','borrado','vaciado','autor','rev'], CG=['sitio','autor','nota','asig','volver','texto','pregunta','respuesta','fotos','rev'];
 const coge=(o,l)=>Object.fromEntries(l.map(k=>[k,o[k]??null]));
 const pendientes=()=>[...S.values()].filter(s=>s.pend&&!s.ejemplo).length+[...G.values()].filter(g=>g.pend&&g.autor===yo).length;
 const estado=()=>{ const n=pendientes(); if(fallo&&navigator.onLine) return fallo; if(!navigator.onLine||!enLinea) return n?`Sin conexión. ${cuantas(n,'cambio subirá solo','cambios subirán solos')} cuando vuelva.`:'Sin conexión. Se pondrá al día cuando vuelva.'; return n?`Subiendo ${cuantas(n,'cambio','cambios')}…`:'Todo al día.' };
@@ -327,7 +327,7 @@ const avisoInst=()=>{ if(DEMO||APP||!matchMedia('(pointer:coarse)').matches) ret
 (async()=>{ bd=await abrir(); try{ for(const s of (await op('s','readonly',o=>o.getAll()))||[]) S.set(s.id,s); for(const g of (await op('g','readonly',o=>o.getAll()))||[]) G.set(g.id,g); for(const k of (await op('f','readonly',o=>o.getAllKeys()))||[]) tengo.add(k) }catch(e){ console.error(e) }
   if(DEMO&&!lee('cordada')) await guion('ejemplos.js').catch(()=>{});
   if(DEMO&&window.EJEMPLOS&&!lee('cordada')){ const E=window.EJEMPLOS; for(const s of [...S.values()]) if(/^ej\d+$/.test(s.id)&&s.rev==='e'){ for(const g of pags(s)) if(g.rev==='e'){ G.delete(g.id); await op('g','readwrite',o=>o.delete(g.id)) } if(!pags(s).length){ S.delete(s.id); await op('s','readwrite',o=>o.delete(s.id)) } }
-    await ponHistoria(); for(const d of E.deberes) await ponS(limpiaS({...d,estado:'deberes',autor:P[1].correo,rev:'e'})); for(const [id,v] of Object.entries(E.paginas)){ await ponS({...S.get(id),hubo:E.hubo[id]||[],ejemplo:1}); for(const [i,x] of v.entries()) if(x) await ponG(limpiaG({id:clavePag(id,P[i].correo),sitio:id,autor:P[i].correo,nota:x[0],asig:x[1],volver:x[2],texto:x[3],pregunta:x[4],respuesta:x[5],fotos:[],rev:'e'})) } guarda('cordada',1) }
+    await ponHistoria(); for(const d of E.deberes) await ponS(limpiaS({...d,estado:'deberes',autor:P[1].correo,rev:'e'})); for(const [id,v] of Object.entries(E.paginas)){ await ponS({...S.get(id),ejemplo:1}); for(const [i,x] of v.entries()) if(x) await ponG(limpiaG({id:clavePag(id,P[i].correo),sitio:id,autor:P[i].correo,nota:x[0],asig:x[1],volver:x[2],texto:x[3],pregunta:x[4],respuesta:x[5],fotos:[],rev:'e'})) } guarda('cordada',1) }
   $('#marca h1').textContent=C.titulo; encuadra(); pintaMapa(); pintaBarra(); document.fonts?.load('700 16px Playpen').then(()=>rot.pinta()); avisoInst(); setTimeout(()=>Mapa.carga().then(()=>rot.pinta()),900);
   if(!NUBE&&!yo&&!$('#instala')) pideEntrar(); arrancaNube();
   if('serviceWorker' in navigator&&!DEMO&&(location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{}) })();
