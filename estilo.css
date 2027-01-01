@@ -29,10 +29,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke
 
 /* pines */
 .leaflet-div-icon{background:none;border:0}
-.pin>div{position:absolute;left:0;bottom:0;width:100%;transform-origin:50% 100%;transition:transform .18s}
+.pin>div{position:absolute;left:0;bottom:0;width:100%;transform:scale(var(--e,1));transform-origin:50% 100%;transition:transform .18s}
 .pin.sel>div{transform:scale(1.18)}
 .pin.cae>div{animation:cae .55s cubic-bezier(.3,1.5,.6,1)}
-@keyframes cae{0%{transform:translateY(-90px) rotate(-14deg);opacity:0}70%{transform:translateY(0) rotate(4deg);opacity:1}}
+@keyframes cae{0%{transform:translateY(-90px) rotate(-14deg);opacity:0}70%{transform:scale(var(--e,1)) rotate(4deg);opacity:1}100%{transform:scale(var(--e,1))}}
 .chin{position:relative;display:grid;place-items:center;width:46px;height:46px;margin:0 auto 9px;border-radius:50%;background:#fff;font:700 16px/1 var(--mano);color:var(--rojo);box-shadow:0 2px 5px #1c254466}
 .chin::after{content:'';position:absolute;left:50%;bottom:-8px;border:7px solid transparent;border-top:10px solid #fff;border-bottom:0;transform:translateX(-50%)}
 .chin .cerco{position:absolute;inset:0;width:100%;height:100%;z-index:1}.chin b{position:relative;z-index:1;font-weight:700}
@@ -56,6 +56,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.chips li,.chips label{position:relative;border:2px solid var(--lin);border-radius:22px;background:#fff;padding:8px 14px;font-weight:700;font-size:15px;color:var(--tinta)}.chips label{cursor:pointer;min-height:44px;display:grid;place-items:center}.chips input{position:absolute;inset:0;opacity:0}.chips label:has(:checked){background:var(--tinta);border-color:var(--tinta);color:#fff}.chips label:has(:focus-visible){outline:3px solid var(--rojo)}
 .aviso.carta{background:#fff;border:2px solid var(--otro,#e06000)}.cuenta{font-weight:700;color:var(--rojo)!important}
 .carne{background:#fff;border:2px solid var(--tinta);border-radius:14px;padding:16px;margin-top:16px}.carne h3{font-size:31px;margin:2px 0 10px}.carne svg{width:100%;height:14px;stroke-width:3;display:block;margin-bottom:8px}
+
+/* más lejos: fotos pequeñas sin nota, y después solo puntos */
+[data-n="1"] .foto{width:32px;padding:2.500px;margin-bottom:6px;box-shadow:0 1px 4px #1c254470}[data-n="1"] .foto img{width:27px;height:28px}[data-n="1"] .foto b{display:none}
+[data-n="1"] .pin .tras{margin-left:-16px;bottom:6px;transform:translate(6px,-4px) rotate(8deg)}[data-n="1"] .pin .tras.t2{transform:translate(11px,-7px) rotate(16deg)}[data-n="1"] .pin .tras:not(:has(img)){height:33px}
+[data-n="1"] .pin .tapa{left:-3px;top:-9px;min-width:18px;height:17px;padding:0 3px;border-width:1.500px;font-size:11px;line-height:14px}[data-n="1"] .pin .nue{width:12px;height:12px;right:5px}
+[data-n="1"] .pin .chin{width:26px;height:26px;font-size:10px;margin-bottom:7px}[data-n="1"] .pin .chin::after{bottom:-5px;border-width:5px;border-top-width:6px;border-bottom:0}[data-n="1"] .pin .chin.deb svg{width:13px;stroke-width:2.500}
+[data-n="0"] .punto i{width:10px;height:10px;border-width:1.500px}[data-n="0"] .punto.deb i{width:9px;height:9px;border:2px solid var(--tinta);background:#fff}[data-n="0"] .punto.nue2 i{width:13px;height:13px;border-width:2px}
 
 /* barra */
 #barra{position:fixed;left:0;right:0;bottom:0;z-index:600;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:2px solid var(--tinta);padding:6px 6px calc(6px + var(--sb))}
@@ -136,7 +143,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .fil h3{font-size:19px;overflow-wrap:anywhere}.fil p{font-size:15px;color:var(--gris);line-height:1.35}.fil .chin{margin:0;box-shadow:none}.fil .chin::after{display:none}
 .grupo{border-left:4px dashed var(--tinta);padding-left:12px;margin:0 0 12px}.grupo>p{font:700 18px/1.2 var(--mano);color:var(--tinta);margin-bottom:8px}.grupo .fil:last-child{margin-bottom:0}
 .vacio{background:#fff;border:2px dashed var(--tinta);border-radius:14px;padding:26px 20px;margin-top:20px;text-align:center}.vacio h3{font-size:22px;margin-bottom:6px}.vacio .b1{margin-top:16px}
-.deb{background:#fff}.tarea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:2px solid var(--lin);border-radius:12px;padding:13px 14px;margin-bottom:10px}.tarea>button:first-child{text-align:left}.tarea h3{font-size:21px}.tarea p{font-size:15px;color:var(--gris)}.tarea .b2{min-height:44px;padding:6px 13px;font-size:15px}
+.tarea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:2px solid var(--lin);border-radius:12px;padding:13px 14px;margin-bottom:10px}.tarea>button:first-child{text-align:left}.tarea h3{font-size:21px}.tarea p{font-size:15px;color:var(--gris)}.tarea .b2{min-height:44px;padding:6px 13px;font-size:15px}
 .aviso{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--ama);border-radius:12px;padding:10px 14px;margin:14px 0}.aviso button{flex:none;font-weight:700;text-decoration:underline;min-height:44px}
 .cif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.350fr);gap:6px;margin:18px 0 6px;text-align:center}.cif b{display:block;font:700 34px/1.2 var(--mano);color:var(--rojo)}.cif span{font-size:14px;line-height:1.25;display:block}
 .pag h3.sec{font-size:24px;margin:32px 0 10px}

@@ -75,20 +75,22 @@ addEventListener('resize',()=>map.setMinZoom(minZ()));
 const rutas=L.layerGroup().addTo(map), pines=L.layerGroup().addTo(map); let clave='', caeId=null, selId=null;
 // Manda la nota más alta. El que no cabe se mete detrás si es del mismo viaje o si queda tapado; si no, se queda en un punto.
 const pisa=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-const pintaPines=()=>{ pines.clearLayers(); const z=map.getZoom(), l=sitios().map(s=>({s,q:map.project([s.lat,s.lon]),f:s.estado==='ido'?fotosDe(s)[0]:null})), puestos=[], cerca=z>=5.5||l.length<=20, marca=(s,o)=>L.marker([s.lat,s.lon],o).addTo(pines);
-  const caja=e=>{ const w=e.f?23:20,a=e.f?63:48; return [e.q.x-w,e.q.y-a,e.q.x+w,e.q.y+2] };
+// Tres tamaños según el zoom: 2, foto con nota; 1, foto pequeña; 0, solo puntos.
+const nivel=z=>z>=5.4?2:z>=4.4?1:0;
+const pintaPines=()=>{ pines.clearLayers(); const z=map.getZoom(), niv=nivel(z), cont=map.getContainer(); cont.dataset.n=niv; cont.style.setProperty('--e',niv===2?Math.min(1,.86+(z-5.4)*.28).toFixed(2):Math.min(1,.82+(z-4.4)*.18).toFixed(2)); const l=sitios().map(s=>({s,q:map.project([s.lat,s.lon]),f:s.estado==='ido'?fotosDe(s)[0]:null})), puestos=[], cerca=z>=5.5||l.length<=20, marca=(s,o)=>L.marker([s.lat,s.lon],o).addTo(pines);
+  const caja=e=>{ const k=+cont.style.getPropertyValue('--e'), w=(niv===2?e.f?23:20:e.f?17:14)*k, a=(niv===2?e.f?63:48:e.f?43:35)*k; return [e.q.x-w,e.q.y-a,e.q.x+w,e.q.y+2] };
   l.sort((a,b)=>(b.s.id===selId||b.s.id===caeId)-(a.s.id===selId||a.s.id===caeId)||(b.s.estado==='ido')-(a.s.estado==='ido')||(nota(b.s)??0)-(nota(a.s)??0)||!!b.f-!!a.f||porFecha(a.s,b.s));
   const mismo=(a,b)=>a.viaje&&a.viaje.toLowerCase()===b.viaje.toLowerCase(), sueltos=[];
-  for(const e of l){ const {s,q,f}=e, c=caja(e), junto=l.filter(x=>Math.hypot(x.q.x-q.x,x.q.y-q.y)<14).map(x=>x.s), nue=pags(s).some(g=>g.nueva)||s.nueva;
-    const cabe=s.id===selId||s.id===caeId||(junto.length===1||!puestos.some(p=>junto.includes(p.s)))&&(cerca?!puestos.some(p=>pisa(p.c,c)):!l.some(x=>x!==e&&Math.hypot(x.q.x-q.x,x.q.y-q.y)<46));
+  for(const e of l){ const {s,q,f}=e, c=caja(e), junto=l.filter(x=>Math.hypot(x.q.x-q.x,x.q.y-q.y)<(niv?14:22)).map(x=>x.s), nue=pags(s).some(g=>g.nueva)||s.nueva;
+    const cabe=s.id===selId||s.id===caeId||niv>0&&(junto.length===1||!puestos.some(p=>junto.includes(p.s)))&&(cerca?!puestos.some(p=>pisa(p.c,c)):!l.some(x=>x!==e&&Math.hypot(x.q.x-q.x,x.q.y-q.y)<(niv===2?46:36)));
     e.nue=nue; e.junto=junto;
     if(cabe){ puestos.push({s,c,e,pila:[]}); continue }
     const tapado=p=>q.x>p.c[0]-4&&q.x<p.c[2]+4&&q.y>p.c[1]-4&&q.y<p.c[3]+3, choca=puestos.filter(p=>p.s.estado==='ido'&&s.estado==='ido'), casa=choca.find(p=>mismo(p.s,s)&&pisa(p.c,c))||choca.find(tapado);
     casa?casa.pila.push(e):sueltos.push(e) }
   for(const {s,e,pila} of puestos){ const n=nota(s), f=e.f, nue=e.nue||pila.some(x=>x.nue), tras=pila.slice(0,2).map((x,i)=>`<div class="foto tras t${i+1}">${x.f?`<img src="${h(x.f.mini)}" alt="">`:''}<b></b></div>`).reverse().join('');
     marca(s,{title:s.nombre+(pila.length?` y ${pila.length} más`:''),alt:(s.estado==='deberes'?`${s.nombre}, pendiente`:`${s.nombre}, ${n==null?'sin nota':'nota '+n1(n)}`)+(pila.length?`, y ${pila.length} más`:''),zIndexOffset:s.estado==='ido'?500:0,icon:L.divIcon({className:'pin'+(s.id===caeId?' cae':'')+(s.id===selId?' sel':''),iconSize:[48,64],iconAnchor:[24,64],html:`<div>${tras}${f?`<div class="foto"><img src="${h(f.mini)}" alt=""><b>${n==null?'?':n1(n)}</b></div>`:chin(s)}${nue?'<span class="nue"></span>':''}${pila.length?`<span class="tapa">+${pila.length}</span>`:''}</div>`})}).on('click',()=>selId===s.id?ver(s.id):pila.length?abrePila([s,...pila.map(x=>x.s)]):e.junto.length>1?abreMonton(e.junto):ver(s.id)) }
-  for(const {s,q,nue,junto} of sueltos) marca(s,{title:s.nombre,alt:s.nombre,zIndexOffset:puestos.some(p=>pisa(p.c,[q.x-4,q.y-4,q.x+4,q.y+4]))?-3000:700,icon:L.divIcon({className:'punto'+(s.estado==='deberes'?' deb':'')+(nue?' nue2':''),iconSize:[30,30],iconAnchor:[15,15],html:'<i></i>'})}).on('click',()=>junto.length>1?abreMonton(junto):ver(s.id));
-  if(rutas.mg){ const libres=sueltos.map(e=>({c:[e.q.x-9,e.q.y-9,e.q.x+9,e.q.y+9]})); const o=map.project([OR.lat,OR.lon]), ops=[[4,-26],[14,-26],[4,2],[14,2],[-30,-26],[-40,-26],[-30,2]], p=ops.find(([x,y])=>![...puestos,...libres].some(p=>pisa(p.c,[o.x+x-2,o.y+y-2,o.x+x+28,o.y+y+28]))); rutas.mg.setOpacity(p?1:0); rutas.mg.setIcon(iconoMg(p||ops[0])) }
+  for(const {s,q,nue,junto} of sueltos) marca(s,{title:s.nombre,alt:s.nombre,zIndexOffset:puestos.some(p=>pisa(p.c,[q.x-4,q.y-4,q.x+4,q.y+4]))?-3000:s.estado==='ido'?700:600,icon:L.divIcon({className:'punto'+(s.estado==='deberes'?' deb':'')+(nue?' nue2':''),iconSize:[30,30],iconAnchor:[15,15],html:'<i></i>'})}).on('click',()=>junto.length>1?abreMonton(junto):ver(s.id));
+  if(rutas.mg){ const libres=sueltos.map(e=>({c:[e.q.x-9,e.q.y-9,e.q.x+9,e.q.y+9]})); const o=map.project([OR.lat,OR.lon]), ops=[[4,-26],[14,-26],[4,2],[14,2],[-30,-26],[-40,-26],[-30,2]], p=ops.find(([x,y])=>![...puestos,...libres].some(p=>pisa(p.c,[o.x+x-2,o.y+y-2,o.x+x+28,o.y+y+28]))); rutas.mg.setOpacity(p&&niv>1?1:0); { const e=rutas.mg.getElement(); if(e) e.style.pointerEvents=p&&niv>1?'':'none' }; rutas.mg.setIcon(iconoMg(p||ops[0])) }
   caeId=null };
 const porNota=(a,b)=>(nota(b)??0)-(nota(a)??0)||porFecha(a,b);
 const abrePila=l=>{ const v=l[0].viaje, uno=v&&l.every(s=>s.viaje.toLowerCase()===v.toLowerCase()); abre(`<div class="t"><h2 class="tit">${uno?h(v):`${l.length} sitios por aquí`}</h2>${uno?`<p class="gris">${l.length} sitios en este viaje</p>`:''}</div><div class="t">${[...l].sort(porNota).map(fila).join('')}</div>`,{nombre:uno?v:'Sitios de esta zona'}); enlaza(papel) };
